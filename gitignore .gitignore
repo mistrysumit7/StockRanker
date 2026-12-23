@@ -1,20 +1,40 @@
-# Build output
-[Bb]in/
-[Oo]bj/
-[Aa]rtifacts/
-[Tt]est[Rr]esults/
-
-# Visual Studio
-.vs/
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-
-# NuGet
+# ---- Build output ----
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+publish/
 *.nupkg
-.nuget/
 
-# OS-generated files
+# ---- IDE / editor ----
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.swp
+*.DotSettings.user
+
+# ---- OS files ----
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# ---- StockRanker runtime data (re-created automatically) ----
+# cache.json / demo-cache.json: fetched fundamentals
+# nse-equities.csv: NSE equity list (re-downloaded every 7 days)
+# kite-token.txt: today's Kite access token (a secret)
+Data/
+
+# ---- Secrets ----
+# Keep real Kite keys out of the repo: put them in one of these instead of appsettings.json.
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+*.secrets.json
+.env
+
+# ---- Logs ----
+*.log
+logs/
