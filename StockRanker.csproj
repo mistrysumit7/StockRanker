@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>StockRanker</RootNamespace>
+  </PropertyGroup>
+
+  <!-- No NuGet packages: Yahoo Finance, Kite Connect and niftyindices.com are called with HttpClient. -->
+
+</Project>

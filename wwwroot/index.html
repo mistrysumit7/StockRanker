@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Research Ranker · NIFTY 50 & SENSEX</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%224%22 fill=%22%231f5eff%22/%3E%3Cpath d=%22M4 11l3-3 2 2 3-4%22 stroke=%22white%22 stroke-width=%221.6%22 fill=%22none%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css?v=4">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">◆</div>
+    <div>
+      <h1>Stock Research Ranker</h1>
+      <p class="sub">NIFTY 50 &amp; SENSEX ranked on valuation, profitability, balance sheet and growth: where to dig deeper first</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="seg" role="tablist" aria-label="Index">
+      <button role="tab" data-index="NIFTY50" class="on">NIFTY 50</button>
+      <button role="tab" data-index="SENSEX">SENSEX</button>
+      <button role="tab" data-index="ALL">Both</button>
+    </div>
+    <button id="refreshBtn" class="btn primary" title="Fetch the latest data for stale or missing stocks (Shift+click: all stocks)">
+      <span class="ico">⟳</span> <span id="refreshLabel">Refresh data</span>
+    </button>
+  </div>
+</header>
+
+<div id="demoBanner" class="banner demo" hidden>
+  DEMO MODE: every number on this page is made up so you can try the interface. Set <code>"DataSource": "Yahoo"</code> in appsettings.json for real data.
+</div>
+<div id="refreshBanner" class="banner info" hidden>
+  <div class="progress"><div id="progressBar"></div></div>
+  <span id="refreshText"></span>
+</div>
+
+<section class="meta">
+  <div class="meta-item"><span class="k">Data source</span><span class="v" id="sourceText">–</span></div>
+  <div class="meta-item"><span class="k">Last updated</span><span class="v" id="updatedText">–</span></div>
+  <div class="meta-item"><span class="k">Constituents</span><span class="v" id="constText">–</span></div>
+</section>
+
+<section class="cards" id="summaryCards"></section>
+
+<section class="toolbar">
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search any NSE stock (e.g. IRCTC, Polycab)…" aria-label="Search any NSE stock" autocomplete="off">
+    <div id="suggest" class="suggest" hidden></div>
+  </div>
+  <select id="sectorFilter" aria-label="Industry"><option value="">All industries</option></select>
+  <select id="tierFilter" aria-label="Priority">
+    <option value="">All priorities</option>
+    <option>High priority</option>
+    <option>Worth a look</option>
+    <option>Lower priority</option>
+    <option>Insufficient data</option>
+  </select>
+  <button id="weightsBtn" class="btn ghost" aria-expanded="false">⚖ Weights</button>
+  <span class="count" id="countText"></span>
+</section>
+
+<section id="weightsPanel" class="weights" hidden>
+  <p class="hint">How much each metric counts towards the overall score. Changes apply straight away; metrics ruled out for a stock (PEG with negative or volatile earnings, ROCE and debt for banks and insurers) share their weight among the others.</p>
+  <div class="weight-grid" id="weightGrid"></div>
+  <button id="resetWeights" class="btn ghost small">Reset to defaults</button>
+</section>
+
+<section id="searchedSection" class="searched" hidden>
+  <h2>Searched stocks <small>scored against the NIFTY 50 + SENSEX stocks in the same industry · ≈ rank = where it would stand if it were in the list</small></h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th class="num">#</th><th>Stock</th><th>Score</th><th class="num">P/E</th><th class="num">PEG</th><th class="num">ROE</th>
+          <th class="num">ROCE</th><th class="num">D/E</th><th class="num">EPS growth</th><th class="num">Data</th></tr>
+      </thead>
+      <tbody id="searchedRows"></tbody>
+    </table>
+  </div>
+</section>
+
+<main>
+  <div class="table-wrap">
+    <table id="grid">
+      <thead>
+        <tr>
+          <th data-sort="Rank" class="num">#</th>
+          <th data-sort="Name">Stock</th>
+          <th data-sort="Score">Score</th>
+          <th data-sort="PE" class="num" title="Price ÷ last 12 months' earnings per share. Lower is cheaper.">P/E</th>
+          <th data-sort="PEG" class="num" title="PEG = P/E ÷ annual EPS growth (%). Below 1 = attractive, above 2 = potentially overvalued. ≈ = based on a 1-year growth figure; grey italic = reference only (negative or volatile earnings).">PEG</th>
+          <th data-sort="ROE" class="num" title="Return on equity: net profit ÷ average shareholders' equity.">ROE</th>
+          <th data-sort="ROCE" class="num" title="Return on capital employed: EBIT ÷ (total assets − current liabilities).">ROCE</th>
+          <th data-sort="DebtToEquity" class="num" title="Total debt ÷ shareholders' equity. Lower is safer.">D/E</th>
+          <th data-sort="GrowthUsed" class="num" title="3–5 year EPS growth used (the lower of history and the analysts' 5-year forecast).">EPS growth</th>
+          <th data-sort="Coverage" class="num" title="Share of the score that has data behind it.">Data</th>
+        </tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-inner" id="drawerBody"></div>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
+
+<footer>
+  <details>
+    <summary>How the ranking works</summary>
+    <ol>
+      <li><b>Five areas, six measures.</b> P/E (lower is better), PEG (lower is better), ROE and ROCE (higher is better), debt-to-equity (lower is better) and 3–5 year EPS growth (higher is better).</li>
+      <li><b>Compared with peers.</b> Each measure is scored 0–100 by where the stock stands within its NSE industry (60 %) and among all index stocks (40 %). Industries with fewer than 3 stocks use the all-stock comparison only.</li>
+      <li><b>PEG</b> = P/E ÷ annual EPS growth, with growth as a percentage number (20 % growth → 20). The preferred growth figure is 3–5 year EPS growth: the compound annual growth of reported EPS over the last 4–6 financial years and the analysts' 5-year estimate are compared, and the <i>lower</i> is used. That PEG is <b>Reliable</b>. When no 3–5 year figure exists, a 1-year figure is used: the analysts' next-year estimate, else forward vs trailing EPS, else last year's growth. That PEG is <b>Indicative</b> (marked ≈) and counts at half weight. With negative or volatile earnings PEG is shown for <b>reference only</b> and left out of the score. A single exceptional year is flagged. Growth of 2 % or less gives no PEG. Bands: below 0.5 potentially undervalued, 0.5–1.0 attractive, 1.0–1.5 reasonably valued, 1.5–2.0 relatively expensive, above 2.0 potentially overvalued. Half of the PEG score comes from its band, half from the comparison with peers.</li>
+      <li><b>Banks, NBFCs and insurers.</b> ROCE and debt-to-equity are not meaningful for lenders, so their weight goes to the other measures.</li>
+      <li><b>Overall score</b> is the weighted average of the available measure scores. 65+ = High priority, 50–65 = Worth a look, below 50 = Lower priority. Stocks with data for less than 60 % of the score are listed last as "Insufficient data".</li>
+    </ol>
+    <p class="disclaimer">This is a screening tool to decide which companies to research first. It is not investment advice and not a recommendation to buy or sell. Free data can be late, incomplete or wrong; check figures against annual reports before relying on them.</p>
+  </details>
+</footer>
+
+<script src="app.js?v=4"></script>
+</body>
+</html>

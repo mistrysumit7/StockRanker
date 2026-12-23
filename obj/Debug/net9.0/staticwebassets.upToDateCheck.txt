@@ -1,0 +1,6 @@
+wwwroot\app.css
+wwwroot\app.js
+wwwroot\index.html
+C:\Users\LENOVO\source\repos\StockRanker\wwwroot\app.css
+C:\Users\LENOVO\source\repos\StockRanker\wwwroot\app.js
+C:\Users\LENOVO\source\repos\StockRanker\wwwroot\index.html
